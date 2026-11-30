@@ -441,7 +441,9 @@ class BaseModel(torch.nn.Module):
                 if len(shape) > 0:
                     input_shapes += shape
 
-        if comfy.model_management.xformers_enabled() or comfy.model_management.pytorch_attention_flash_attention():
+        # On Vulkan, sub-quadratic attention sizes its query chunks from the free memory, so it doesn't need the big estimate.
+        subquad_vulkan = comfy.model_management.is_vulkan() and not comfy.model_management.args.use_split_cross_attention
+        if comfy.model_management.xformers_enabled() or comfy.model_management.pytorch_attention_flash_attention() or subquad_vulkan:
             dtype = self.get_dtype_inference()
             #TODO: this needs to be tweaked
             area = sum(map(lambda input_shape: input_shape[0] * math.prod(input_shape[2:]), input_shapes))
