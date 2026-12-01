@@ -442,7 +442,8 @@ class BaseModel(torch.nn.Module):
                     input_shapes += shape
 
         # On Vulkan, sub-quadratic attention sizes its query chunks from the free memory, so it doesn't need the big estimate.
-        subquad_vulkan = comfy.model_management.is_vulkan() and not comfy.model_management.args.use_split_cross_attention
+        # Only on Windows: on Linux the models it keeps loaded leave too little VRAM, and RADV and NVIDIA spill to host memory.
+        subquad_vulkan = comfy.model_management.is_vulkan() and comfy.model_management.WINDOWS and not comfy.model_management.args.use_split_cross_attention
         if comfy.model_management.xformers_enabled() or comfy.model_management.pytorch_attention_flash_attention() or subquad_vulkan:
             dtype = self.get_dtype_inference()
             #TODO: this needs to be tweaked
