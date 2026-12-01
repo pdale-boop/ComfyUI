@@ -2131,6 +2131,11 @@ def supports_fp8_compute(device=None):
     if SUPPORT_FP8_OPS:
         return True
 
+    if is_vulkan():
+        # torchvulkan runs torch._scaled_mm on float8 cooperative matrices where the driver has them (VK_EXT_shader_float8)
+        dev = device if device is not None and getattr(device, "type", None) == "vulkan" else get_torch_device()
+        return bool(getattr(torchvulkan.get_device_properties(dev), "has_fp8_matmul", False))
+
     if not is_nvidia():
         return False
 
